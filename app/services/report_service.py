@@ -1,7 +1,9 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, desc
 
 from app.models.sale import Sale
+from app.models.sale_item import SaleItem
+from app.models.product import Product
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -131,4 +133,98 @@ def get_cancelled_sales_report(db: Session):
             "cancelled_at": sale.cancelled_at
         }
         for sale in cancelled_sales
+    ]
+
+
+
+
+def get_sales_by_date_range(
+    db: Session,
+    start_date: date,
+    end_date: date
+):
+    nigeria_timezone = ZoneInfo("Africa/Lagos")
+
+    start_of_period = datetime.combine(
+        start_date,
+        time.min,
+        tzinfo=nigeria_timezone
+    )
+
+    end_of_period = datetime.combine(
+        end_date + timedelta(days=1),
+        time.min,
+        tzinfo=nigeria_timezone
+    )
+
+    start_utc = start_of_period.astimezone(timezone.utc)
+    end_utc = end_of_period.astimezone(timezone.utc)
+
+    sales = db.query(Sale).filter(
+        Sale.created_at >= start_utc,
+        Sale.created_at < end_utc
+    ).all()
+
+    completed_sales = [
+        sale for sale in sales
+        if sale.status == "completed"
+    ]
+
+    cancelled_sales = [
+        sale for sale in sales
+        if sale.status == "cancelled"
+    ]
+
+    total_revenue = sum(
+        (sale.total_amount for sale in completed_sales),
+        start=0
+    )
+
+    total_cancelled_amount = sum(
+        (sale.total_amount for sale in cancelled_sales),
+        start=0
+    )
+
+    return {
+        "start_date": start_date,
+        "end_date": end_date,
+        "total_completed_sales": len(completed_sales),
+        "total_revenue": total_revenue,
+        "total_cancelled_sales": len(cancelled_sales),
+        "total_cancelled_amount": total_cancelled_amount
+    }
+
+
+
+
+def get_best_selling_products(db: Session):
+
+    best_sellers = db.query(
+        Product.id.label("product_id"),
+        Product.name.label("product_name"),
+        func.sum(SaleItem.quantity).label("total_quantity_sold"),
+        func.sum(SaleItem.subtotal).label("total_revenue")
+    ).join(
+        SaleItem,
+        SaleItem.product_id == Product.id
+    ).join(
+        Sale,
+        Sale.id == SaleItem.sale_id
+    ).filter(
+        Sale.status == "completed"
+    ).group_by(
+        Product.id,
+        Product.name
+    ).order_by(
+        desc("total_quantity_sold")
+    ).all()
+
+    return [
+        {
+            "product_id": product.product_id,
+            "product_name": product.product_name,
+            "total_quantity_sold": product.total_quantity_sold,
+            "total_revenue": product.total_revenue
+        }
+        for product in best_sellers
     ]
