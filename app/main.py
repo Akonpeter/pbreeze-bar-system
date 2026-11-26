@@ -14,6 +14,8 @@ from app.routers.inventory import router as inventory_router
 from app.models.stock_movement import StockMovement
 from app.routers import stock_movements
 from app.routers import sales 
+from app.routers import reports
+
 
   #Create database tables
 Base.metadata.create_all(bind=engine)
@@ -34,6 +36,7 @@ app.include_router(categories_router)
 app.include_router(inventory_router)
 app.include_router(stock_movements.router)
 app.include_router(sales.router)
+app.include_router(reports.router)
 
 @app.get("/")
 def root():

@@ -1,20 +1,15 @@
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import require_roles
-from app.schemas.sale import SaleCancelRequest
 
 from app.schemas.sale import (
     SaleCreate,
-    SaleResponse
+    SaleResponse,
+    SaleCancelRequest
 )
-
-#from app.services.sale_service import create_sale
-# from app.services.sale_service import (
-#     create_sale,
-#     get_all_sales
-# )
 
 from app.services.sale_service import (
     create_sale,
@@ -24,16 +19,12 @@ from app.services.sale_service import (
 )
 
 
-
-
-
 router = APIRouter(
     prefix="/sales",
     tags=["Sales"]
 )
 
 
-
 @router.post("/", response_model=SaleResponse)
 def create_new_sale(
     sale_data: SaleCreate,
@@ -41,17 +32,6 @@ def create_new_sale(
     current_user=Depends(require_roles("admin", "manager"))
 ):
     return create_sale(db, sale_data)
-
-
-@router.post("/", response_model=SaleResponse)
-def create_new_sale(
-    sale_data: SaleCreate,
-    db: Session = Depends(get_db),
-    current_user=Depends(require_roles("admin", "manager"))
-):
-    return create_sale(db, sale_data)
-
-
 
 
 @router.get("/", response_model=list[SaleResponse])
@@ -62,8 +42,6 @@ def read_sales(
     return get_all_sales(db)
 
 
-
-
 @router.get("/{sale_id}", response_model=SaleResponse)
 def read_sale(
     sale_id: int,
@@ -71,7 +49,6 @@ def read_sale(
     current_user=Depends(require_roles("admin", "manager"))
 ):
     return get_sale_by_id(db, sale_id)
-
 
 
 @router.post("/{sale_id}/cancel", response_model=SaleResponse)
