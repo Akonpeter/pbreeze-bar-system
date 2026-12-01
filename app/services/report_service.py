@@ -72,8 +72,8 @@ def get_daily_sales_report(
         Sale
     ).filter(
         Sale.status == "cancelled",
-        Sale.created_at >= start_utc,
-        Sale.created_at < end_utc
+        Sale.cancelled_at >= start_utc,
+        Sale.cancelled_at < end_utc
     ).all()
 
     total_revenue = sum(
@@ -160,20 +160,18 @@ def get_sales_by_date_range(
     start_utc = start_of_period.astimezone(timezone.utc)
     end_utc = end_of_period.astimezone(timezone.utc)
 
-    sales = db.query(Sale).filter(
-        Sale.created_at >= start_utc,
-        Sale.created_at < end_utc
-    ).all()
+    completed_sales = db.query(Sale).filter(
+     Sale.status == "completed",
+     Sale.created_at >= start_utc,
+     Sale.created_at < end_utc
+ ).all()
 
-    completed_sales = [
-        sale for sale in sales
-        if sale.status == "completed"
-    ]
-
-    cancelled_sales = [
-        sale for sale in sales
-        if sale.status == "cancelled"
-    ]
+    cancelled_sales = db.query(Sale).filter(
+     Sale.status == "cancelled",
+     Sale.cancelled_at >= start_utc,
+     Sale.cancelled_at < end_utc
+ ).all()
+    
 
     total_revenue = sum(
         (sale.total_amount for sale in completed_sales),
